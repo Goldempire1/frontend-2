@@ -120,7 +120,11 @@ export default async function IssueDetailPage({
         </ul>
       </div>
 
-      <BountyDescription description={bounty.description} />
+      <BountyDescription
+        description={bounty.description}
+        org={bounty.org}
+        repo={bounty.repo}
+      />
 
       <div className={`mt-8 grid gap-4 ${bounty.milestoneId ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
         <Card padding="sm">

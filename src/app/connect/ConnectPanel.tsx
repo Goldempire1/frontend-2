@@ -45,7 +45,8 @@
  * assumption.
  */
 
-import { Code2, Wallet as WalletIcon, CheckCircle2, Loader2, Link2Off } from "lucide-react";
+import { useState } from "react";
+import { Code2, Wallet as WalletIcon, CheckCircle2, Loader2, Link2Off, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { GITHUB_OAUTH_URL } from "@/lib/config";
@@ -74,6 +75,18 @@ export function ConnectPanel() {
   const walletDone = linkState === "linked";
   const walletConnectedLocally = linkState === "local";
   const everythingDone = githubDone && walletDone;
+  const [copied, setCopied] = useState(false);
+
+  const copyAddress = async () => {
+    if (!address) return;
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard unavailable (permissions / non-secure context) — leave the UI unchanged.
+    }
+  };
 
   const walletMismatch = walletConnectedLocally && Boolean(user?.stellarAddress) && user?.stellarAddress !== address;
   // The wallet connect control is gated on GitHub sign-in, per the ordering
@@ -177,10 +190,27 @@ export function ConnectPanel() {
           <>
             <div className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
               <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
-              {t("connect.wallet.linked", {
-                address: `${address?.slice(0, 4)}...${address?.slice(-4)}`,
-                network: network ?? "",
-              })}
+              <span className="flex-1">
+                {t("connect.wallet.linked", {
+                  address: `${address?.slice(0, 4)}...${address?.slice(-4)}`,
+                  network: network ?? "",
+                })}
+              </span>
+              {address && (
+                <button
+                  type="button"
+                  onClick={copyAddress}
+                  title={copied ? "Copied!" : "Copy address"}
+                  aria-label={copied ? "Copied!" : "Copy wallet address"}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+                >
+                  {copied ? (
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
+              )}
             </div>
             <Button
               className="mt-3"

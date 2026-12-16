@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { GitMerge, ChevronDown, LogOut, Wallet, AlertTriangle } from "lucide-react";
+import { GitMerge, ChevronDown, LogOut, Wallet, AlertTriangle, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -250,6 +250,19 @@ function WalletIndicator({
   address: string | null;
   initializing: boolean;
 }) {
+  const [copied, setCopied] = useState(false);
+
+  const copyAddress = async () => {
+    if (!address) return;
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard unavailable (permissions / non-secure context) — leave the UI unchanged.
+    }
+  };
+
   if (initializing) {
     return (
       <span
@@ -275,28 +288,45 @@ function WalletIndicator({
 
   const linked = linkState === "linked";
   return (
-    <Link
-      href="/connect"
-      title={
-        linked && address
-          ? `${messages["nav.wallet.connected"]} — ${shortAddress(address)}`
-          : messages["nav.wallet.notLinked"]
-      }
-      className={
-        linked
-          ? "flex h-8 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
-          : "flex h-8 items-center gap-1.5 rounded-full bg-amber-50 px-2 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-200 hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30"
-      }
-    >
-      {linked ? (
-        <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-      ) : (
-        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+    <div className="flex items-center gap-1">
+      <Link
+        href="/connect"
+        title={
+          linked && address
+            ? `${messages["nav.wallet.connected"]} — ${shortAddress(address)}`
+            : messages["nav.wallet.notLinked"]
+        }
+        className={
+          linked
+            ? "flex h-8 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
+            : "flex h-8 items-center gap-1.5 rounded-full bg-amber-50 px-2 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-200 hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30"
+        }
+      >
+        {linked ? (
+          <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+        ) : (
+          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
+        {address && <span className="font-mono">{shortAddress(address)}</span>}
+        <span className="sr-only">
+          {linked ? messages["nav.wallet.connected"] : messages["nav.wallet.notLinked"]}
+        </span>
+      </Link>
+      {address && (
+        <button
+          type="button"
+          onClick={copyAddress}
+          title={copied ? "Copied!" : "Copy address"}
+          aria-label={copied ? "Copied!" : "Copy wallet address"}
+          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+        >
+          {copied ? (
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+        </button>
       )}
-      {address && <span className="font-mono">{shortAddress(address)}</span>}
-      <span className="sr-only">
-        {linked ? messages["nav.wallet.connected"] : messages["nav.wallet.notLinked"]}
-      </span>
-    </Link>
+    </div>
   );
 }
