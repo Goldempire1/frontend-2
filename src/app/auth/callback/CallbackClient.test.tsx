@@ -342,3 +342,32 @@ describe("CallbackClient — failure paths", () => {
     expect(rewritten).not.toContain("?");
   });
 });
+
+describe("CallbackClient — return-to redirect (#1031)", () => {
+  it("redirects to the stored return-to path after successful auth", async () => {
+    window.sessionStorage.setItem("mergefi_return_to", "/issues/42");
+    const { loginMock, getAuthValue } = createAsyncAuthMock(makeUser(["contributor"]));
+    mockedUseAuth.mockImplementation(getAuthValue);
+    mockSearchParams("valid-token");
+
+    render(<CallbackClient />);
+
+    await waitFor(() => expect(loginMock).toHaveBeenCalledWith("valid-token"));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/issues/42"));
+    expect(window.sessionStorage.getItem("mergefi_return_to")).toBeNull();
+  });
+
+  it("ignores an unsafe return-to and falls back to the role dashboard", async () => {
+    window.sessionStorage.setItem("mergefi_return_to", "https://evil.example");
+    const { loginMock, getAuthValue } = createAsyncAuthMock(makeUser(["contributor"]));
+    mockedUseAuth.mockImplementation(getAuthValue);
+    mockSearchParams("valid-token");
+
+    render(<CallbackClient />);
+
+    await waitFor(() => expect(loginMock).toHaveBeenCalledWith("valid-token"));
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("/dashboard/contributor"),
+    );
+  });
+});
