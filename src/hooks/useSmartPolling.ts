@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 
@@ -97,13 +97,13 @@ export function useSmartPolling<T>({
   const intervalRef     = useRef<ReturnType<typeof setInterval> | null>(null);
   const currentIntervalRef = useRef(intervalMs);
 
-  // Sync refs on every render — no dep array needed; refs don't trigger effects.
+  // Sync refs on every render â€” no dep array needed; refs don't trigger effects.
   fetchFnRef.current      = fetchFn;
   compareFnRef.current    = compareFn;
   onDataChangeRef.current = onDataChange;
   currentIntervalRef.current = intervalMs;
 
-  // Stable fetch function — identity never changes so the interval effect
+  // Stable fetch function â€” identity never changes so the interval effect
   // doesn't restart when inline props change identity between renders.
   const fetchData = useCallback(async () => {
     try {
@@ -120,8 +120,28 @@ export function useSmartPolling<T>({
     } catch (err) {
       if (!isMountedRef.current) return;
       dispatch({ type: 'FETCH_ERROR', error: err instanceof Error ? err : new Error(String(err)) });
+    if (!document.hidden) {
+      intervalRef.current = setInterval(fetchData, currentIntervalRef.current);
     }
-  }, []); // stable — deps live in refs
+  }, []); // stable â€” deps live in refs
+
+  // Pause polling when the tab is hidden; resume on return (#1083).
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (intervalRef.current !== null) {
+          clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
+      } else if (enabled && isMountedRef.current) {
+        fetchData();
+        if (intervalRef.current !== null) clearInterval(intervalRef.current);
+        intervalRef.current = setInterval(fetchData, currentIntervalRef.current);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [enabled, fetchData]);
 
   // Interval effect: owns the timer lifecycle; no hasInitialized latch needed.
   useEffect(() => {
@@ -130,7 +150,9 @@ export function useSmartPolling<T>({
 
     dispatch({ type: 'START_POLLING' });
     fetchData();
-    intervalRef.current = setInterval(fetchData, currentIntervalRef.current);
+    if (!document.hidden) {
+      intervalRef.current = setInterval(fetchData, currentIntervalRef.current);
+    }
 
     return () => {
       isMountedRef.current = false;
@@ -142,6 +164,7 @@ export function useSmartPolling<T>({
   }, [enabled, fetchData]);
 
   return state;
+}
 import { useEffect, useState, useRef, useCallback, useReducer } from 'react';
 
 export interface UseSmartPollingOptions<T> {
@@ -195,7 +218,7 @@ function pollingReducer(state: PollingState, action: PollingAction): PollingStat
   }
 }
 
-// #881 — default change detector: shallow field equality. O(fields) instead of
+// #881 â€” default change detector: shallow field equality. O(fields) instead of
 // serializing the payload twice per tick, insensitive to key order, and a
 // field becoming `undefined` counts as a change (JSON.stringify hid it).
 function shallowEqual(a: unknown, b: unknown): boolean {
