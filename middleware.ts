@@ -28,6 +28,11 @@ export function middleware(request: NextRequest) {
   // to the CSP connect-src — not just to the fetch() call sites.
   const apiOrigin = process.env.MERGEFI_API_ORIGIN ?? "http://localhost:4000";
 
+  // CSP_REPORT_ENDPOINT is the URL that receives CSP violation reports via
+  // the `report-to` directive (#1071). Relative URLs are allowed. Without
+  // this group, policy violations (and blocked XSS attempts) go unreported.
+  const cspReportEndpoint = process.env.CSP_REPORT_ENDPOINT ?? "/csp-report";
+
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
@@ -38,6 +43,7 @@ export function middleware(request: NextRequest) {
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    "report-to csp-endpoint",
   ].join("; ");
 
   // The nonce must travel on the *request* so `headers()` in layout.tsx can
@@ -52,6 +58,9 @@ export function middleware(request: NextRequest) {
     },
   });
   response.headers.set("Content-Security-Policy", csp);
+  // Defines the `csp-endpoint` group referenced by the CSP `report-to`
+  // directive (#1071). Browsers POST violation reports to this URL.
+  response.headers.set("Reporting-Endpoints", `csp-endpoint="${cspReportEndpoint}"`);
   return response;
 }
 

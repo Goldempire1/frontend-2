@@ -41,11 +41,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-
 
-      # #906 — the audit reads only package-lock.json, so it runs first: a
-      # high-severity advisory is reported in seconds, and still reported
-      # when a later step (install, lint, tests, build) fails.
-      - run: npm audit --audit-level=high
       - run: npm ci
+      # #906 — audit after install so results match the installed tree
+      # (#1073); a high-severity advisory still fails the job before
+      # lint/test/build.
+      - run: npm audit --audit-level=high
       # #905 — cheapest, most specific gate first: names every type error in
       # seconds, before the full lint/test/build cycle.
       - run: npm run typecheck
