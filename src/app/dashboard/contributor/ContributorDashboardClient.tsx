@@ -10,6 +10,7 @@ import { StatCard, type StatCardStatus } from "@/components/ui/StatCard";
 import { BarChart } from "@/components/ui/BarChart";
 import { Tabs } from "@/components/ui/Tabs";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Button } from "@/components/ui/Button";
 import { SampleDataChip } from "@/components/ui/DataSourceNotice";
 import { BountyCard } from "@/components/bounty/BountyCard";
 import { Card } from "@/components/ui/Card";
@@ -236,9 +237,7 @@ export default function ContributorDashboardClient() {
       }
       action={
         <Link href="/issues">
-          <span className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">
-            Find work
-          </span>
+          <Button>Find work</Button>
         </Link>
       }
     >

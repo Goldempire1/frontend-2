@@ -7,6 +7,7 @@ import { ActivityList } from "@/components/dashboard/ActivityList";
 import { StatCard } from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Button } from "@/components/ui/Button";
 import { SampleDataChip } from "@/components/ui/DataSourceNotice";
 import { Avatar } from "@/components/ui/Avatar";
 import { Card } from "@/components/ui/Card";
@@ -63,9 +64,7 @@ export default async function MaintainerDashboardPage() {
       action={
         // #636 — Link to the create-bounty form instead of the bounty board.
         <Link href="/issues/create">
-          <span className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">
-            Create bounty
-          </span>
+          <Button>Create bounty</Button>
         </Link>
       }
     >
@@ -113,12 +112,8 @@ export default async function MaintainerDashboardPage() {
           title="No repositories connected"
           description="Connect a GitHub repository to start tracking your bounty pipeline."
           action={
-            <Link
-              href="#connect-repository"
-              href="/settings"
-              className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
-            >
-              Connect repository
+            <Link href="/settings">
+              <Button>Connect repository</Button>
             </Link>
           }
         />
