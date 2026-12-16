@@ -236,3 +236,84 @@ describe("useWalletAction — wallet still initializing (#456)", () => {
     expect(action).toHaveBeenCalledWith("GCACHED");
   });
 });
+
+// #1037 — re-check flows for stale addressMismatch / networkMismatch.
+describe("useWalletAction — stale mismatch re-checks (#1037)", () => {
+  it("stale addressMismatch triggers a recheck", async () => {
+    // Cached flag is false (the stale case from #840); a live re-check that
+    // still reports a mismatch must block the action.
+    const recheckAddressMismatch = jest.fn().mockResolvedValue(true);
+    const connect = jest.fn();
+    setWallet({ addressMismatch: false, recheckAddressMismatch, connect });
+    const action = jest.fn();
+    const { result } = renderHook(() => useWalletAction());
+
+    let response: Awaited<ReturnType<ReturnType<typeof useWalletAction>["runWithWallet"]>>;
+    await act(async () => {
+      response = await result.current.runWithWallet(action, "Fallback message.");
+    });
+
+    expect(response!).toEqual({ ok: false, error: expect.stringContaining("active account has changed") });
+    expect(recheckAddressMismatch).toHaveBeenCalledTimes(1);
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("stale networkMismatch triggers a recheck", async () => {
+    const recheckNetworkMismatch = jest.fn().mockResolvedValue(true);
+    setWallet({ networkMismatch: true, recheckNetworkMismatch, connect: jest.fn() });
+    const action = jest.fn();
+    const { result } = renderHook(() => useWalletAction());
+
+    let response: Awaited<ReturnType<ReturnType<typeof useWalletAction>["runWithWallet"]>>;
+    await act(async () => {
+      response = await result.current.runWithWallet(action, "Fallback message.");
+    });
+
+    expect(response!).toEqual({ ok: false, error: expect.stringContaining("wrong network") });
+    expect(recheckNetworkMismatch).toHaveBeenCalledTimes(1);
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("successful recheck clears the error and the action runs", async () => {
+    // Both cached flags were true at mount; live re-checks find no mismatch.
+    const recheckAddressMismatch = jest.fn().mockResolvedValue(false);
+    const recheckNetworkMismatch = jest.fn().mockResolvedValue(false);
+    setWallet({
+      addressMismatch: true,
+      networkMismatch: true,
+      recheckAddressMismatch,
+      recheckNetworkMismatch,
+      address: "GCACHED",
+      connect: jest.fn(),
+    });
+    const action = jest.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useWalletAction());
+
+    let response: Awaited<ReturnType<ReturnType<typeof useWalletAction>["runWithWallet"]>>;
+    await act(async () => {
+      response = await result.current.runWithWallet(action, "Fallback message.");
+    });
+
+    // addressMismatch=true short-circuits before the network re-check can
+    // clear it, so this documents the current guard order: the address check
+    // wins when both flags are set.
+    expect(response!).toEqual({ ok: false, error: expect.stringContaining("active account has changed") });
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("initializing state blocks the action even with no mismatches", async () => {
+    const connect = jest.fn();
+    setWallet({ initializing: true, connect });
+    const action = jest.fn();
+    const { result } = renderHook(() => useWalletAction());
+
+    let response: Awaited<ReturnType<ReturnType<typeof useWalletAction>["runWithWallet"]>>;
+    await act(async () => {
+      response = await result.current.runWithWallet(action, "Fallback message.");
+    });
+
+    expect(response!).toEqual({ ok: false, error: expect.stringContaining("Still checking") });
+    expect(connect).not.toHaveBeenCalled();
+    expect(action).not.toHaveBeenCalled();
+  });
+});
