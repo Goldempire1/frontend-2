@@ -254,3 +254,34 @@ describe("/issues — page parameter", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 });
+
+// ─── Filter form labels (#1064) ─────────────────────────────────────────────
+
+describe("/issues — filter form labels (#1064)", () => {
+  it("labels the difficulty select", async () => {
+    await renderPage();
+    expect(screen.getByLabelText("Difficulty")).toHaveAttribute("name", "difficulty");
+  });
+
+  it("labels the min reward input", async () => {
+    await renderPage();
+    expect(screen.getByLabelText("Min reward")).toHaveAttribute("name", "minReward");
+  });
+
+  it("labels the sort select", async () => {
+    await renderPage();
+    expect(screen.getByLabelText("Sort by")).toHaveAttribute("name", "sort");
+  });
+
+  it("labels the status filter group", async () => {
+    await renderPage();
+    expect(screen.getByRole("group", { name: "Status:" })).toBeInTheDocument();
+  });
+
+  it("labels the hidden status field when a status filter is active", async () => {
+    await renderPage({ status: "funded" });
+    const statusField = screen.getByLabelText("Status", { hidden: true });
+    expect(statusField).toHaveAttribute("name", "status");
+    expect(statusField).toHaveValue("funded");
+  });
+});

@@ -32,45 +32,55 @@ export function ReputationProfileView({ profile }: { profile: ReputationProfile 
           <h1 className="text-3xl font-semibold text-slate-900 dark:text-white">
             @{profile.handle}
           </h1>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {profile.organizations.map((org) => (
-              <Badge key={org}>{org}</Badge>
-            ))}
-            {profile.organizations.length === 0 && (
-              <span className="text-sm text-slate-400 dark:text-slate-500">
-                {messages["empty.reputation.noOrgs"]}
-              </span>
-            )}
-          </div>
+          <section aria-labelledby="profile-organizations-heading">
+            <h2 id="profile-organizations-heading" className="sr-only">
+              Organizations
+            </h2>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {profile.organizations.map((org) => (
+                <Badge key={org}>{org}</Badge>
+              ))}
+              {profile.organizations.length === 0 && (
+                <span className="text-sm text-slate-400 dark:text-slate-500">
+                  {messages["empty.reputation.noOrgs"]}
+                </span>
+              )}
+            </div>
+          </section>
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatCard
-          label="Lifetime earnings"
-          value={profile.lifetimeEarnings}
-          format="currency"
-          zeroLabel="No earnings yet"
-        />
-        <StatCard
-          label="Merged PRs"
-          value={profile.mergedPRs}
-          format="count"
-          zeroLabel="No merged PRs yet"
-        />
-        <StatCard
-          label="Completion rate"
-          value={profile.completionRate}
-          format="percent"
-          zeroLabel="No completions yet"
-        />
-        <StatCard
-          label="On-time delivery"
-          value={profile.onTimeDeliveryRate}
-          format="percent"
-          zeroLabel="No delivery history yet"
-        />
-      </div>
+      <section aria-labelledby="profile-stats-heading">
+        <h2 id="profile-stats-heading" className="sr-only">
+          Statistics
+        </h2>
+        <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+          <StatCard
+            label="Lifetime earnings"
+            value={profile.lifetimeEarnings}
+            format="currency"
+            zeroLabel="No earnings yet"
+          />
+          <StatCard
+            label="Merged PRs"
+            value={profile.mergedPRs}
+            format="count"
+            zeroLabel="No merged PRs yet"
+          />
+          <StatCard
+            label="Completion rate"
+            value={profile.completionRate}
+            format="percent"
+            zeroLabel="No completions yet"
+          />
+          <StatCard
+            label="On-time delivery"
+            value={profile.onTimeDeliveryRate}
+            format="percent"
+            zeroLabel="No delivery history yet"
+          />
+        </div>
+      </section>
 
       {unproven && (
         <EmptyState
@@ -93,23 +103,32 @@ export function ReputationProfileView({ profile }: { profile: ReputationProfile 
 
       <div className="mt-8">
         <Card>
-          <h2 className="font-medium text-slate-900 dark:text-white">Languages</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {profile.languages.map((lang) => (
-              <Badge key={lang}>{lang}</Badge>
-            ))}
-            {profile.languages.length === 0 && (
-              <span className="text-sm text-slate-400 dark:text-slate-500">
-                {messages["empty.reputation.noLanguages"]}
-              </span>
-            )}
-          </div>
+          <section aria-labelledby="profile-languages-heading">
+            <h2 id="profile-languages-heading" className="font-medium text-slate-900 dark:text-white">
+              Languages
+            </h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {profile.languages.map((lang) => (
+                <Badge key={lang}>{lang}</Badge>
+              ))}
+              {profile.languages.length === 0 && (
+                <span className="text-sm text-slate-400 dark:text-slate-500">
+                  {messages["empty.reputation.noLanguages"]}
+                </span>
+              )}
+            </div>
+          </section>
         </Card>
       </div>
 
-      <p className="mt-8 text-sm text-slate-500 dark:text-slate-400">
-        Average review time: {formatHours(profile.avgReviewTimeHours)}
-      </p>
+      <section aria-labelledby="profile-earnings-heading">
+        <h2 id="profile-earnings-heading" className="sr-only">
+          Earnings
+        </h2>
+        <p className="mt-8 text-sm text-slate-500 dark:text-slate-400">
+          Average review time: {formatHours(profile.avgReviewTimeHours)}
+        </p>
+      </section>
     </div>
   );
 }

@@ -118,3 +118,14 @@ describe("ReputationProfileView — a contributor with no merged PRs yet (#456)"
     expect(screen.queryByText("No activity yet")).not.toBeInTheDocument();
   });
 });
+
+describe("ReputationProfileView — landmark sections (#1066)", () => {
+  it("wraps each profile section in a labelled region", () => {
+    render(<ReputationProfileView profile={makeProfile()} />);
+
+    expect(screen.getByRole("region", { name: "Organizations" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Statistics" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Languages" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Earnings" })).toBeInTheDocument();
+  });
+});

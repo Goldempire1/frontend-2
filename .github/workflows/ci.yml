@@ -73,3 +73,6 @@ jobs:
           fi
           echo '```' >> "$GITHUB_STEP_SUMMARY"
       - run: npm run verify:headers
+      # #1065 — axe-core against the built pages, so composed-page WCAG
+      # violations fail the job before merge.
+      - run: npm run verify:a11y

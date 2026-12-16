@@ -12,7 +12,8 @@
     "test:watch": "jest --watch",
     "test:coverage-floor": "node scripts/check-coverage-floor.mjs",
     "verify:headers": "node scripts/verify-security-headers.mjs",
-    "verify:env": "node scripts/verify-env-validation.mjs"
+    "verify:env": "node scripts/verify-env-validation.mjs",
+    "verify:a11y": "node scripts/verify-a11y.mjs"
   },
   "dependencies": {
     "@stellar/freighter-api": "^6.0.1",
