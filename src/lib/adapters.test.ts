@@ -484,3 +484,26 @@ describe("adaptBounty asset/difficulty validation (#893)", () => {
     expect(bounty.difficulty).toBe("unknown");
   });
 });
+
+describe("adaptBounty id validation", () => {
+  it("throws when id is an empty string", () => {
+    expect(() => adaptBounty(rawBounty({ id: "" }))).toThrow(/id must be a non-empty string/);
+  });
+
+  it("throws when id is null", () => {
+    expect(() => adaptBounty(rawBounty({ id: null as unknown as string }))).toThrow(
+      /id must be a non-empty string/,
+    );
+  });
+
+  it("throws when id is undefined", () => {
+    expect(() => adaptBounty(rawBounty({ id: undefined as unknown as string }))).toThrow(
+      /id must be a non-empty string/,
+    );
+  });
+
+  it("accepts a non-empty id", () => {
+    const bounty = adaptBounty(rawBounty({ id: "bounty-42" }));
+    expect(bounty.id).toBe("bounty-42");
+  });
+});
