@@ -79,15 +79,19 @@ export function GitHubSyncPanel() {
     } catch (err) {
       if (controller.signal.aborted) return;
       const message = err instanceof Error ? err.message : "Sync failed";
-      // Surface a clearer message when the backend returns 404 (repo not found,
-      // not a missing endpoint — the endpoint 404 would have been a network
-      // error thrown by apiPost before we could read a body).
+      // Surface clearer messages for common failure modes (#1045).
+      let friendly = message;
+      if (message.includes("404")) {
+        friendly = `Repository ${owner.trim()}/${repo.trim()} not found or not accessible`;
+      } else if (message.includes("403") || /forbidden|permission/i.test(message)) {
+        friendly = `Permission denied for ${owner.trim()}/${repo.trim()}. Check that the GitHub token has repo access.`;
+      } else if (message.includes("429") || /rate.?limit/i.test(message)) {
+        friendly = "GitHub API rate limit exceeded. Wait a moment and try again.";
+      }
       setState((prev) => ({
         ...prev,
         status: "error",
-        message: message.includes("404")
-          ? `Repository ${owner.trim()}/${repo.trim()} not found or not accessible`
-          : message,
+        message: friendly,
       }));
     }
   }, [owner, repo]);
@@ -149,7 +153,16 @@ export function GitHubSyncPanel() {
           ) : (
             <XCircle className="h-4 w-4 shrink-0" />
           )}
-          {state.message}
+          <span className="flex-1">{state.message}</span>
+          {state.status === "error" && (
+            <button
+              onClick={handleSync}
+              disabled={!owner.trim() || !repo.trim()}
+              className="shrink-0 rounded-md bg-rose-600 px-3 py-1 text-xs font-medium text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Retry
+            </button>
+          )}
         </div>
       )}
 

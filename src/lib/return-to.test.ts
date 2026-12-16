@@ -16,8 +16,37 @@ describe("sanitizeReturnTo", () => {
     "/a\nb",
     "",
     null,
+    // #1044 — control-character injection beyond \n
+    "/a\rb",
+    "/a\tb",
+    "/a\u0000b",
+    "/a\u007fb",
   ])("rejects %p", (value) => {
     expect(sanitizeReturnTo(value as string | null)).toBeNull();
+  });
+
+  // #1044 — explicit security-focused bypass cases
+  it("rejects protocol-relative URLs", () => {
+    expect(sanitizeReturnTo("//evil.com")).toBeNull();
+    expect(sanitizeReturnTo("//evil.com/path")).toBeNull();
+    expect(sanitizeReturnTo("///evil.com")).toBeNull();
+  });
+
+  it("rejects backslash bypasses", () => {
+    expect(sanitizeReturnTo("/\\evil.com")).toBeNull();
+    expect(sanitizeReturnTo("\\\\evil.com")).toBeNull();
+  });
+
+  it("treats URL-encoded slashes as a same-origin path, not a redirect", () => {
+    // /%2F%2Fevil.com is a literal path on this origin — not an open redirect.
+    expect(sanitizeReturnTo("/%2F%2Fevil.com")).toBe("/%2F%2Fevil.com");
+    // But a value that does not start with "/" is rejected outright.
+    expect(sanitizeReturnTo("%2F%2Fevil.com")).toBeNull();
+  });
+
+  it("rejects values over the 2048-char length limit", () => {
+    expect(sanitizeReturnTo(`/${"a".repeat(2048)}`)).toBeNull();
+    expect(sanitizeReturnTo(`/${"a".repeat(2047)}`)).toBe(`/${"a".repeat(2047)}`);
   });
 });
 
