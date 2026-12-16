@@ -75,17 +75,20 @@ describe("bountyPoller", () => {
     expect(mockFetchBounty).not.toHaveBeenCalled();
   });
 
-  it("stops polling once a terminal status is observed", async () => {
-    mockFetchBounty.mockResolvedValue({ data: bounty("paid"), source: "live" });
-    subscribeBounty("b1", jest.fn(), 1000);
+  it.each(["paid", "refunded", "expired"] as const)(
+    "stops polling once terminal status %s is observed",
+    async (status) => {
+      mockFetchBounty.mockResolvedValue({ data: bounty(status), source: "live" });
+      subscribeBounty("b1", jest.fn(), 1000);
 
-    await jest.advanceTimersByTimeAsync(1000);
-    const callsAtTerminal = mockFetchBounty.mock.calls.length;
-    await jest.advanceTimersByTimeAsync(10_000);
+      await jest.advanceTimersByTimeAsync(1000);
+      const callsAtTerminal = mockFetchBounty.mock.calls.length;
+      await jest.advanceTimersByTimeAsync(10_000);
 
-    expect(callsAtTerminal).toBeGreaterThan(0);
-    expect(mockFetchBounty.mock.calls.length).toBe(callsAtTerminal);
-  });
+      expect(callsAtTerminal).toBeGreaterThan(0);
+      expect(mockFetchBounty.mock.calls.length).toBe(callsAtTerminal);
+    },
+  );
 
   it("publishes the fetched bounty to the snapshot and notifies listeners", async () => {
     const listener = jest.fn();

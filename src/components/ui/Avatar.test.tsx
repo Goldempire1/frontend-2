@@ -77,6 +77,12 @@ describe("Avatar", () => {
     expect(img.getAttribute("src")).toMatch(LOCAL_IDENTICON);
   });
 
+  it("falls back to the local identicon for an ftp: scheme src", () => {
+    render(<Avatar seed="kate" src="ftp://evil.example.com/kate.png" />);
+    const img = screen.getByRole("img", { name: "kate" });
+    expect(img.getAttribute("src")).toMatch(LOCAL_IDENTICON);
+  });
+
   it("falls back to the local identicon when the allowlisted src fails to load", () => {
     render(<Avatar seed="jack" src={GITHUB_AVATAR} />);
     const img = screen.getByRole("img", { name: "jack" });
