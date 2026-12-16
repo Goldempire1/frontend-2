@@ -121,24 +121,28 @@ export default async function IssuesPage({
       {source === "mock" && <DataSourceNotice className="mb-6" />}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-slate-500 dark:text-slate-400">Status:</span>
-        {STATUS_FILTERS.map((f) => {
-          const active = f.value === query.status;
-          return (
-            <Link
-              key={f.value}
-              href={buildIssuesHref(params, { status: f.value === "all" ? undefined : f.value })}
-              aria-current={active ? "true" : undefined}
-              className={
-                active
-                  ? "rounded-full bg-slate-900 px-3 py-1 text-sm font-medium text-white dark:bg-white dark:text-slate-900"
-                  : "rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-              }
-            >
-              {f.label}
-            </Link>
-          );
-        })}
+        <span id="status-filter-label" className="text-sm text-slate-500 dark:text-slate-400">
+          Status:
+        </span>
+        <div role="group" aria-labelledby="status-filter-label" className="flex flex-wrap items-center gap-2">
+          {STATUS_FILTERS.map((f) => {
+            const active = f.value === query.status;
+            return (
+              <Link
+                key={f.value}
+                href={buildIssuesHref(params, { status: f.value === "all" ? undefined : f.value })}
+                aria-current={active ? "true" : undefined}
+                className={
+                  active
+                    ? "rounded-full bg-slate-900 px-3 py-1 text-sm font-medium text-white dark:bg-white dark:text-slate-900"
+                    : "rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                }
+              >
+                {f.label}
+              </Link>
+            );
+          })}
+        </div>
         <span className="ms-auto text-sm text-slate-500 dark:text-slate-400">
           {formatInteger(filteredCount)} of {formatInteger(total)}
         </span>
@@ -152,11 +156,22 @@ export default async function IssuesPage({
       <IssuesFilterForm
         className="mb-6 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-900/40"
       >
-        {query.status !== "all" && <input type="hidden" name="status" value={query.status} />}
+        {query.status !== "all" && (
+          <>
+            <label htmlFor="issues-filter-status" className="sr-only">
+              Status
+            </label>
+            <input id="issues-filter-status" type="hidden" name="status" value={query.status} />
+          </>
+        )}
 
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+        <label
+          htmlFor="issues-filter-difficulty"
+          className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400"
+        >
           Difficulty
           <select
+            id="issues-filter-difficulty"
             name="difficulty"
             data-default="all"
             defaultValue={query.difficulty}
@@ -170,9 +185,13 @@ export default async function IssuesPage({
           </select>
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+        <label
+          htmlFor="issues-filter-asset"
+          className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400"
+        >
           Asset
           <select
+            id="issues-filter-asset"
             name="asset"
             data-default="all"
             defaultValue={query.asset}
@@ -186,9 +205,13 @@ export default async function IssuesPage({
           </select>
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+        <label
+          htmlFor="issues-filter-min-reward"
+          className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400"
+        >
           Min reward
           <input
+            id="issues-filter-min-reward"
             type="number"
             inputMode="decimal"
             min={0}
@@ -200,9 +223,13 @@ export default async function IssuesPage({
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+        <label
+          htmlFor="issues-filter-max-reward"
+          className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400"
+        >
           Max reward
           <input
+            id="issues-filter-max-reward"
             type="number"
             inputMode="decimal"
             min={0}
@@ -214,9 +241,13 @@ export default async function IssuesPage({
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+        <label
+          htmlFor="issues-filter-sort"
+          className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400"
+        >
           Sort by
           <select
+            id="issues-filter-sort"
             name="sort"
             data-default="default"
             defaultValue={query.sort}
