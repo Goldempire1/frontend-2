@@ -124,6 +124,18 @@ function valueFontClass(str: string): string {
   return "text-base";
 }
 
+/**
+ * Week-over-week change from the sparkline series (last two points).
+ * Returns a signed percentage, or undefined when there is not enough data.
+ */
+function calcTrendFromSeries(data: number[] | undefined): number | undefined {
+  if (!data || data.length < 2) return undefined;
+  const prev = data[data.length - 2];
+  const last = data[data.length - 1];
+  if (prev === 0) return last === 0 ? 0 : last > 0 ? 100 : -100;
+  return ((last - prev) / Math.abs(prev)) * 100;
+}
+
 // ─── Component ──────────────────────────────────────────────────────────────
 
 export function StatCard({
@@ -138,10 +150,13 @@ export function StatCard({
   sparkline,
   className,
 }: StatCardProps) {
-  const trendUp = typeof trend === "number" && trend >= 0;
   // Resolved once per render and threaded into every formatter below so a card
   // cannot mix locales across its own value, trend, and sparkline (#456).
   const locale = resolveLocale();
+  // Prefer the dynamic week-over-week delta derived from the sparkline series
+  // over a caller-supplied `trend` prop, which is often a hardcoded placeholder.
+  const effectiveTrend = calcTrendFromSeries(sparkline) ?? trend;
+  const trendUp = typeof effectiveTrend === "number" && effectiveTrend >= 0;
 
   // ── Shared card shell ────────────────────────────────────────────────────
   const shell = (children: React.ReactNode, ariaLabel?: string) => (
@@ -253,7 +268,7 @@ export function StatCard({
         >
           {displayStr}
         </p>
-        {typeof trend === "number" && (
+        {typeof effectiveTrend === "number" && (
           <p
             className={cn(
               "mt-1 flex items-center gap-0.5 text-xs font-medium",
@@ -267,7 +282,7 @@ export function StatCard({
             ) : (
               <ArrowDownRight className="h-3.5 w-3.5 rtl:-rotate-90" aria-hidden="true" />
             )}
-            {Math.abs(trend)}% vs last period
+            {Math.round(Math.abs(effectiveTrend))}% vs last period
           </p>
         )}
       </div>

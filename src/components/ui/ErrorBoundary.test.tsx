@@ -56,4 +56,10 @@ describe("ErrorBoundary", () => {
     expect(spy).toHaveBeenCalledWith("[ErrorBoundary]", error);
     spy.mockRestore();
   });
+
+  it("renders a navigation link to the homepage", () => {
+    render(<ErrorBoundary error={new Error("x")} reset={() => {}} />);
+    const link = screen.getByRole("link", { name: "Go to homepage" });
+    expect(link).toHaveAttribute("href", "/");
+  });
 });
