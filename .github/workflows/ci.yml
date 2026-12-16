@@ -56,4 +56,20 @@ jobs:
       - run: npm run test:coverage-floor
       - run: npm run verify:env
       - run: npm run build
+      # #1075 — report emitted JS/CSS sizes so PRs that grow the bundle are visible.
+      - name: Bundle size report
+        run: |
+          echo "## Bundle sizes" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ -d .next/static ]; then
+            find .next/static -type f \( -name '*.js' -o -name '*.css' \) -printf '%s\t%p\n' \
+              | sort -n \
+              | awk '{printf "%8.1f KB  %s\n", $1/1024, $2}' \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Total static:" >> "$GITHUB_STEP_SUMMARY"
+            du -sh .next/static | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no .next/static output" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
       - run: npm run verify:headers

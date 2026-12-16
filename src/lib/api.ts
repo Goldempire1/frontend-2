@@ -208,6 +208,12 @@ export async function apiRequest<T>(
   });
 }
 
+/**
+ * State-changing POST. Auth is Bearer-token-in-Authorization-header only
+ * (see getToken / Authorization in apiRequest) - never cookies - so the
+ * browser cannot attach credentials cross-site and CSRF does not apply (#1076).
+ * Keep it that way if auth storage ever changes.
+ */
 export function apiPost<T>(path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
   return apiRequest<T>(path, {
     method: "POST",
