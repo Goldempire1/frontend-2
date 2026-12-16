@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Top-of-page navigation progress bar shown during route transitions (#1097)
+- `useClaimRace` exposes a `retry` function that reuses the same idempotency key (#1095)
+- WalletContext initializing state falls back to "not connected" after 10s (#1098)
 - `CODEOWNERS` file for mandatory review on money-path files (#623)
 - `CHANGELOG.md` for tracking notable changes (#624)
 - `aria-expanded`/`aria-haspopup` and Escape-to-close on Navbar Dashboards trigger (#625)

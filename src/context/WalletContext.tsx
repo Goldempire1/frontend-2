@@ -201,7 +201,14 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       // otherwise a first-time visitor is stuck on a pending state forever.
       setInitializing(false);
     }, 0);
-    return () => window.clearTimeout(id);
+    // Safety net: if the init callback throws or the wallet check hangs,
+    // fall back to "not connected" after 10s so wallet actions are not
+    // blocked indefinitely (#1098).
+    const initTimeout = window.setTimeout(() => setInitializing(false), 10_000);
+    return () => {
+      window.clearTimeout(id);
+      window.clearTimeout(initTimeout);
+    };
   }, [recheckNetworkMismatch]);
 
   const handleWalletKeyChangedElsewhere = useCallback(

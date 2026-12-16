@@ -107,8 +107,13 @@ export function useClaimRace(bountyId: string, onClaimSuccess?: (bounty: Bounty)
     setLastResult(null);
   }, []);
 
+  // Retry reuses the same idempotency key so the original request (which may
+  // not have reached the server) is not double-counted.
+  const retry = useCallback((): Promise<ClaimResult> => claim(), [claim]);
+
   return {
     claim,
+    retry,
     isClaiming,
     lastResult,
     reset,
