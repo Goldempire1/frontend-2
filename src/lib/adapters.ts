@@ -125,6 +125,9 @@ export interface RawBounty {
  * read).
  */
 export function adaptBounty(raw: RawBounty): Bounty {
+  if (!raw.id) {
+    throw new Error("adaptBounty: bounty id must be a non-empty string");
+  }
   const splits = raw.team?.splits?.map(
     (split): TeamSplit => ({
       role: split.role ?? "Contributor",

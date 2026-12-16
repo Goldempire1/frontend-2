@@ -44,9 +44,11 @@ export function stripMarkdownToPlainText(markdown: string): string {
     // Inline code.
     .replace(/`([^`]+)`/g, "$1")
     // Bold+italic, then bold, then italic (order matters — longest marker first).
-    .replace(/(\*\*\*|___)([^*_]+)\1/g, "$2")
-    .replace(/(\*\*|__)([^*_]+)\1/g, "$2")
-    .replace(/(\*|_)([^*_]+)\1/g, "$2")
+    // Content allows the other emphasis marker so nested forms like
+    // `**_bold italic_**` and `_**bold italic**_` are stripped correctly.
+    .replace(/(\*\*\*|___)([\s\S]+?)\1/g, "$2")
+    .replace(/(\*\*|__)([\s\S]+?)\1/g, "$2")
+    .replace(/(\*|_)([\s\S]+?)\1/g, "$2")
     // Strikethrough.
     .replace(/~~([^~]+)~~/g, "$1")
     // Headings.
