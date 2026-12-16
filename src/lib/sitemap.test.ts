@@ -155,3 +155,31 @@ describe("sitemapUrls", () => {
     expect(urls[1]).toMatch(/\/sitemaps\/1\.xml$/);
   });
 });
+
+describe("splitIntoSitemaps — large entry counts (#1040)", () => {
+  const entry = (i: number) => ({ loc: `https://example.com/u/${i}` });
+
+  it("handles exactly 50000 entries as a single chunk", () => {
+    const chunks = splitIntoSitemaps(Array.from({ length: 50000 }, (_, i) => entry(i)));
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0]).toHaveLength(50000);
+  });
+
+  it("handles 50001 entries as two chunks (50000 + 1)", () => {
+    const chunks = splitIntoSitemaps(Array.from({ length: 50001 }, (_, i) => entry(i)));
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0]).toHaveLength(50000);
+    expect(chunks[1]).toHaveLength(1);
+  });
+
+  it("handles 100000 entries as two full chunks", () => {
+    const chunks = splitIntoSitemaps(Array.from({ length: 100000 }, (_, i) => entry(i)));
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0]).toHaveLength(50000);
+    expect(chunks[1]).toHaveLength(50000);
+  });
+
+  it("handles 0 entries as no chunks", () => {
+    expect(splitIntoSitemaps([])).toEqual([]);
+  });
+});
