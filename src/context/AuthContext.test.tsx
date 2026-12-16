@@ -512,6 +512,34 @@ describe("AuthContext — refresh retry policy (#935)", () => {
     expect(mockApiRequest).toHaveBeenCalledTimes(4);
   });
 
+  it("stops retrying when a slow request itself exhausts the budget (#1016)", async () => {
+    // Simulate a request that takes exactly REFRESH_RETRY_BUDGET_MS to fail —
+    // the top-of-loop deadline guard must prevent a second attempt.
+    jest.useFakeTimers();
+    const BUDGET = 10_000;
+    mockApiRequest.mockImplementation(
+      () =>
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new ApiRequestError("timeout", 0)),
+            BUDGET + 100, // request runs past the budget
+          ),
+        ),
+    );
+    renderProvider();
+
+    // Step past mount defer
+    await act(async () => { jest.advanceTimersByTime(10); });
+    expect(mockApiRequest).toHaveBeenCalledTimes(1);
+
+    // Advance past the budget — the in-flight request resolves as a failure
+    await act(async () => { jest.advanceTimersByTime(BUDGET + 200); });
+
+    // The deadline has passed; the top-of-loop guard must prevent attempt #2
+    expect(mockApiRequest).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("degraded")).toHaveTextContent("true");
+  });
+
   it("waits out a 429's Retry-After before the next attempt", async () => {
     jest.useFakeTimers();
     mockApiRequest.mockRejectedValue(new ApiRequestError("slow down", 429, 3));
