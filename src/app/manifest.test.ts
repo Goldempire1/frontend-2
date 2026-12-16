@@ -23,7 +23,7 @@ describe("web app manifest", () => {
   // #1077 — every icon the manifest advertises must resolve to a real file,
   // either in public/ (served as /…) or as a Next.js app icon in src/app/.
   it("references icon files that exist on disk", () => {
-    const root = path.join(__dirname, "..", "..", "..");
+    const root = path.join(__dirname, "..", "..");
     const icons = manifest().icons ?? [];
     expect(icons.length).toBeGreaterThan(0);
     for (const icon of icons) {
