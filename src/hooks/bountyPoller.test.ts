@@ -165,4 +165,35 @@ describe("bountyPoller", () => {
     expect(mockFetchBounty).not.toHaveBeenCalled();
     expect(getBountySnapshot("b1").bounty).toBeNull();
   });
+
+  it("removes the registry entry when the last subscriber unsubscribes", () => {
+    const unsubA = subscribeBounty("b1", jest.fn(), 5000);
+    const unsubB = subscribeBounty("b1", jest.fn(), 5000);
+    unsubA();
+    unsubB();
+
+    // After cleanup the snapshot falls back to the module-level EMPTY_SNAPSHOT
+    expect(getBountySnapshot("b1")).toEqual({
+      bounty: null,
+      source: null,
+      loading: false,
+      error: null,
+    });
+  });
+
+  it("gives a new subscriber a fresh loading state after the previous session cleaned up", async () => {
+    // First session: subscribe, fetch, then leave
+    mockFetchBounty.mockResolvedValue({ data: bounty("open"), source: "live" });
+    const unsubFirst = subscribeBounty("b1", jest.fn(), 1000);
+    await jest.advanceTimersByTimeAsync(1000);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(getBountySnapshot("b1").bounty).not.toBeNull();
+    unsubFirst();
+
+    // Second session: new subscriber must NOT see the stale snapshot
+    const listener = jest.fn();
+    subscribeBounty("b1", listener, 1000);
+    expect(getBountySnapshot("b1").bounty).toBeNull();
+    expect(getBountySnapshot("b1").loading).toBe(true);
+  });
 });
