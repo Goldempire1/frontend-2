@@ -128,6 +128,7 @@ export function subscribeBounty(
     entry!.listeners.delete(listener);
     if (entry!.listeners.size === 0) {
       stopPolling(entry!);
+      registry.delete(id);
     }
   };
 }
