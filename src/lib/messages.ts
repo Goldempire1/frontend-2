@@ -2,6 +2,46 @@
  * messages.ts — single source of truth for user-facing English copy that the
  * state-sensitive surfaces depend on.
  *
+ * HOW TO USE THIS CATALOG (#1080)
+ * ───────────────────────────────
+ * 1. **Add a message.** Add a key to the `messages` object below, using a
+ *    stable dotted id namespaced by surface (`nav.*`, `connect.*`, `bounty.*`,
+ *    …). Keep strings next to their siblings so related copy stays grouped.
+ *
+ * 2. **Read a message.** Call `t(key, values?, locale?)`:
+ *
+ *      import { t } from "@/lib/messages";
+ *      t("nav.signIn");                          // "Sign in"
+ *      t("nav.roles.multiLabel", { count: 3 });  // "You have 3 roles — pick a dashboard"
+ *
+ *    `values` is a flat record of substitutions. Any `{name}` placeholder in
+ *    the template is replaced by `values.name`. A missing key is left as-is
+ *    (`{name}` stays literal) rather than throwing, so a partial translation
+ *    never crashes a render.
+ *
+ * 3. **Plurals.** Use an ICU plural block when the copy varies by count:
+ *
+ *      "deadline.left": "{count, plural, one {# day} other {# days}} left"
+ *
+ *    - `count` (or the named counter in the header) must be passed in `values`.
+ *    - `#` inside a branch expands to the count itself.
+ *    - Branches are `one`, `other`, or exact `=0`, `=1`, … — exact matches win.
+ *    - The category is resolved with `Intl.PluralRules`, so adding a locale
+ *      later picks the right branch (English `one`/`other`, Slovak has four,
+ *      Arabic has six) without changing call sites.
+ *
+ * 4. **Typing.** `MessageKey` is a union of every key in `messages`, so a
+ *    renamed or deleted key is a compile error at the `t()` call site.
+ *
+ * 5. **Do not inline new user copy.** If a string is user-facing and
+ *    state-dependent (auth, role, wallet, empty state), put it here. Static
+ *    labels that never change with state can stay inline.
+ *
+ * NOT IN SCOPE: actually translating these. Shipping a second language needs
+ * a product decision about which languages, and a half-done translation
+ * surface is worse than none. See the "why this exists" note below for the
+ * design rationale.
+ *
  * WHY THIS EXISTS
  * ───────────────
  * This app has no translation runtime, so these strings are still English
@@ -15,10 +55,6 @@
  * catalog would nest by namespace and carry ICU placeholders; the flat shape
  * is deliberate so adding a locale means adding one sibling object, not
  * restructuring every call site.
- *
- * NOT IN SCOPE: actually translating these. Shipping a second language needs
- * a product decision about which languages, and a half-done translation
- * surface is worse than none.
  */
 
 /** English copy, keyed by a stable dotted id. */
