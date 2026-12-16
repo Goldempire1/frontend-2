@@ -8,6 +8,7 @@
  * and isn't justified bundle-size-wise for every card in every list view.
  */
 
+import { act } from "react";
 import { render, screen } from "@testing-library/react";
 import { BountyCard } from "./BountyCard";
 import type { Bounty } from "@/types";
@@ -115,5 +116,33 @@ describe("BountyCard — reward (#216)", () => {
   it("renders the formatted reward and asset in the card header", () => {
     render(<BountyCard bounty={makeBounty({ reward: 1250, asset: "USDC" })} />);
     expect(screen.getByText("1,250 USDC")).toBeInTheDocument();
+  });
+});
+
+describe("BountyCard — status change highlight (#1047)", () => {
+  it("does not highlight on initial render", () => {
+    const { container } = render(<BountyCard bounty={makeBounty({ status: "open" })} />);
+    expect(container.querySelector("[data-status-changed]")).toBeNull();
+  });
+
+  it("applies a brief highlight animation when status changes", () => {
+    const { container, rerender } = render(<BountyCard bounty={makeBounty({ status: "open" })} />);
+    rerender(<BountyCard bounty={makeBounty({ status: "claimed" })} />);
+    const card = container.querySelector("[data-status-changed]");
+    expect(card).not.toBeNull();
+    expect(card?.className).toContain("animate-pulse");
+    expect(card?.className).toContain("ring-indigo-400");
+  });
+
+  it("clears the highlight after the animation window", () => {
+    jest.useFakeTimers();
+    const { container, rerender } = render(<BountyCard bounty={makeBounty({ status: "open" })} />);
+    rerender(<BountyCard bounty={makeBounty({ status: "funded" })} />);
+    expect(container.querySelector("[data-status-changed]")).not.toBeNull();
+    act(() => {
+      jest.advanceTimersByTime(1300);
+    });
+    expect(container.querySelector("[data-status-changed]")).toBeNull();
+    jest.useRealTimers();
   });
 });

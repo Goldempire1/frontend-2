@@ -355,3 +355,62 @@ describe("StatCard — sparkline", () => {
     );
   });
 });
+
+// ─── 11. Dynamic trend from sparkline (#1049) ─────────────────────────────────
+
+describe("StatCard — dynamic trend from sparkline (#1049)", () => {
+  it("computes week-over-week percent change from the last two sparkline points", () => {
+    // (30 - 20) / 20 = +50%
+    render(
+      <StatCard
+        label="Earnings history"
+        status="loaded"
+        value={30}
+        sparkline={[10, 15, 20, 30]}
+      />,
+    );
+    expect(screen.getByText(/50% vs last period/i)).toBeInTheDocument();
+  });
+
+  it("shows a downward trend in red when the series falls", () => {
+    // (10 - 20) / 20 = -50%
+    render(
+      <StatCard
+        label="Earnings history"
+        status="loaded"
+        value={10}
+        sparkline={[25, 20, 15, 10]}
+      />,
+    );
+    expect(screen.getByText(/50% vs last period/i)).toBeInTheDocument();
+    expect(screen.getByText(/50% vs last period/i).className).toMatch(/text-rose/);
+  });
+
+  it("prefers the sparkline-derived trend over a hardcoded trend prop", () => {
+    // series implies +100% ((30-15)/15); trend prop says 5
+    render(
+      <StatCard
+        label="Earnings history"
+        status="loaded"
+        value={30}
+        trend={5}
+        sparkline={[10, 15, 30]}
+      />,
+    );
+    expect(screen.getByText(/100% vs last period/i)).toBeInTheDocument();
+    expect(screen.queryByText(/5% vs last period/i)).not.toBeInTheDocument();
+  });
+
+  it("falls back to the trend prop when sparkline has fewer than 2 points", () => {
+    render(
+      <StatCard
+        label="Earnings history"
+        status="loaded"
+        value={30}
+        trend={7}
+        sparkline={[10]}
+      />,
+    );
+    expect(screen.getByText(/7% vs last period/i)).toBeInTheDocument();
+  });
+});

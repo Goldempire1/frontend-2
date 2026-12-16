@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 
 export function ErrorBoundary({
@@ -30,6 +31,12 @@ export function ErrorBoundary({
       <Button onClick={reset} className="mt-8">
         Try again
       </Button>
+      <Link
+        href="/"
+        className="mt-4 text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+      >
+        Go to homepage
+      </Link>
     </div>
   );
 }
