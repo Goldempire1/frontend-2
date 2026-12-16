@@ -28,6 +28,8 @@ import {
 const issuesDescription =
   "Browse paid, escrow-backed GitHub issues funded through MergeFi and ready for contributors.";
 
+export const revalidate = 60;
+
 export const metadata: Metadata = {
   title: "Paid Issues | MergeFi",
   description: issuesDescription,
