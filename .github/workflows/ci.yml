@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build-and-lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # next.config.ts validates NEXT_PUBLIC_STELLAR_NETWORK on every Next.js
     # command (build, dev, start) — not just `build` — so `verify:headers`'s
     # own `next start` needs this too, not only the `build` step. Set once
@@ -41,11 +41,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-
 
-      # #906 — the audit reads only package-lock.json, so it runs first: a
-      # high-severity advisory is reported in seconds, and still reported
-      # when a later step (install, lint, tests, build) fails.
-      - run: npm audit --audit-level=high
       - run: npm ci
+      # #906 — audit after install so results match the installed tree
+      # (#1073); a high-severity advisory still fails the job before
+      # lint/test/build.
+      - run: npm audit --audit-level=high
       # #905 — cheapest, most specific gate first: names every type error in
       # seconds, before the full lint/test/build cycle.
       - run: npm run typecheck
@@ -56,4 +56,20 @@ jobs:
       - run: npm run test:coverage-floor
       - run: npm run verify:env
       - run: npm run build
+      # #1075 — report emitted JS/CSS sizes so PRs that grow the bundle are visible.
+      - name: Bundle size report
+        run: |
+          echo "## Bundle sizes" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ -d .next/static ]; then
+            find .next/static -type f \( -name '*.js' -o -name '*.css' \) -printf '%s\t%p\n' \
+              | sort -n \
+              | awk '{printf "%8.1f KB  %s\n", $1/1024, $2}' \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Total static:" >> "$GITHUB_STEP_SUMMARY"
+            du -sh .next/static | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no .next/static output" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
       - run: npm run verify:headers

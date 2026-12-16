@@ -7,6 +7,7 @@ import {
   fetchReputationByUsername,
   fetchIndexableReputationHandles,
   fetchPlatformStats,
+  setFetchRetryDelaysForTest,
   type FetchResult,
 } from "./api";
 import {
@@ -18,6 +19,10 @@ import {
 import { fetchIndexableReputationHandles, fetchMyRepositories } from "./api";
 import { ApiUnavailableError, fetchBounty, fetchIndexableReputationHandles } from "./api";
 import type { Bounty } from "@/types";
+
+// Disable retry backoff so transient-failure tests don't wait on real timers.
+beforeAll(() => setFetchRetryDelaysForTest([]));
+afterAll(() => setFetchRetryDelaysForTest([300, 1000, 3000]));
 
 /**
  * The privacy filter in fetchIndexableReputationHandles is the point where a

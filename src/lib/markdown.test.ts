@@ -15,6 +15,12 @@ describe("stripMarkdownToPlainText", () => {
     );
   });
 
+  it("strips nested emphasis like **_bold italic_** and _**bold italic**_", () => {
+    expect(stripMarkdownToPlainText("**_bold italic_**")).toBe("bold italic");
+    expect(stripMarkdownToPlainText("_**bold italic**_")).toBe("bold italic");
+    expect(stripMarkdownToPlainText("***bold italic***")).toBe("bold italic");
+  });
+
   it("keeps link text and drops the URL", () => {
     expect(
       stripMarkdownToPlainText("See [the docs](https://example.com/docs) for details."),

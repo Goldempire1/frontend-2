@@ -1,4 +1,13 @@
-import { fetchMilestones, FETCH_LOG_WINDOW_MS, resetFetchErrorLog } from "./api";
+import {
+  fetchMilestones,
+  FETCH_LOG_WINDOW_MS,
+  resetFetchErrorLog,
+  setFetchRetryDelaysForTest,
+} from "./api";
+
+// Disable retry backoff so the failure-logging tests don't wait on real timers.
+beforeAll(() => setFetchRetryDelaysForTest([]));
+afterAll(() => setFetchRetryDelaysForTest([300, 1000, 3000]));
 
 /**
  * #939 — a failed read is handled (callers fall back to mock data), so it is

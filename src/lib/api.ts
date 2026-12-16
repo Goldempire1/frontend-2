@@ -21,6 +21,7 @@ export class ApiUnavailableError extends Error {
   constructor(
     message: string,
     public status?: number,
+    public requestId?: string,
   ) {
     super(message);
   }
@@ -32,6 +33,7 @@ export class ApiRequestError extends Error {
     public status: number,
     public retryAfter?: number,
     public code?: string,
+    public requestId?: string,
   ) {
     super(message);
   }
@@ -83,37 +85,101 @@ export function resetFetchErrorLog(): void {
   fetchLogState.clear();
 }
 
+/**
+ * Per-request correlation id, sent as `x-request-id` and echoed in error
+ * messages so a support ticket can be traced in backend logs (#1081).
+ */
+function newRequestId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2, 10);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const requestId = newRequestId();
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   let res: Response;
   try {
     res = await fetch(`${API_BASE_URL}${path}`, {
       cache: "no-store",
       ...init,
-      headers: { "Content-Type": "application/json", ...init?.headers },
+      headers: {
+        "Content-Type": "application/json",
+        "x-request-id": requestId,
+        ...init?.headers,
+      },
       signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "TimeoutError") {
       logFetchError(path, "network", "Request timed out");
-      throw new ApiUnavailableError(`Request to ${path} timed out`);
+      throw new ApiUnavailableError(`Request to ${path} timed out`, undefined, requestId);
     }
     logFetchError(path, "network", err instanceof Error ? err.message : String(err));
-    throw new ApiUnavailableError(`Network error on ${path}`);
+    throw new ApiUnavailableError(`Network error on ${path}`, undefined, requestId);
   }
   if (!res.ok) {
     logFetchError(path, "http", `${res.status} ${res.statusText}`);
-    throw new ApiUnavailableError(`Request to ${path} failed: ${res.status}`, res.status);
+    throw new ApiUnavailableError(
+      `Request to ${path} failed: ${res.status} (Reference: ${requestId})`,
+      res.status,
+      requestId,
+    );
   }
   try {
     return (await res.json()) as T;
   } catch (err) {
     logFetchError(path, "parse", err instanceof Error ? err.message : String(err));
-    throw new ApiUnavailableError(`Invalid JSON from ${path}`);
+    throw new ApiUnavailableError(`Invalid JSON from ${path}`, undefined, requestId);
   }
 }
 
 const REQUEST_TIMEOUT_MS = 20_000;
+
+// ---------------------------------------------------------------------------
+// Transient-failure retry for read fetchers (#1082)
+// ---------------------------------------------------------------------------
+// Data fetchers fall back to mock data on any failure, so a single network
+// blip or 503 permanently shows stale fixtures. `withRetry` rides out
+// transient errors (network/timeout, 429, 5xx) with exponential backoff
+// before the caller falls back. Mirrors AuthContext's policy (#935).
+
+let fetchRetryDelaysMs: readonly number[] = [300, 1000, 3000];
+
+/** Test seam: replaces the retry schedule (pass `[]` to disable retries). */
+export function setFetchRetryDelaysForTest(delays: readonly number[]): void {
+  fetchRetryDelaysMs = delays;
+}
+
+function isTransientFetchError(err: unknown): boolean {
+  if (err instanceof ApiUnavailableError) {
+    // Parse failures (invalid JSON on a 200) are not transient — a malformed
+    // body won't become valid on retry. Network/timeout errors carry no
+    // status; HTTP errors are transient only for 429 and 5xx.
+    if (err.message.startsWith("Invalid JSON")) return false;
+    return err.status === undefined || err.status === 429 || err.status >= 500;
+  }
+  return !(err instanceof Error);
+}
+
+function fetchRetryDelay(err: unknown, attempt: number): number | null {
+  if (attempt >= fetchRetryDelaysMs.length) return null;
+  const base = fetchRetryDelaysMs[attempt];
+  return Math.round(base * (0.5 + Math.random() * 0.5));
+}
+
+async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (!isTransientFetchError(err)) throw err;
+      const delay = fetchRetryDelay(err, attempt);
+      if (delay === null) throw err;
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
+}
 
 // ---------------------------------------------------------------------------
 // In-flight request deduplication (#44)
@@ -154,6 +220,7 @@ export async function apiRequest<T>(
 
   return dedupedFetch(key, async () => {
     const token = getToken();
+    const requestId = newRequestId();
     const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
     let res: Response;
     try {
@@ -161,6 +228,7 @@ export async function apiRequest<T>(
         ...init,
         headers: {
           "Content-Type": "application/json",
+          "x-request-id": requestId,
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...init?.headers,
         },
@@ -168,7 +236,13 @@ export async function apiRequest<T>(
       });
     } catch (err) {
       if (err instanceof DOMException && err.name === "TimeoutError") {
-        throw new ApiRequestError("Request timed out — please try again.", 0);
+        throw new ApiRequestError(
+          `Request timed out — please try again. Reference: ${requestId}`,
+          0,
+          undefined,
+          undefined,
+          requestId,
+        );
       }
       throw err;
     }
@@ -181,9 +255,12 @@ export async function apiRequest<T>(
         ? ` Please wait ${seconds} second${seconds === 1 ? "" : "s"} before trying again.`
         : "";
       throw new ApiRequestError(
-        `You're doing that too fast.${waitMsg}` || `Rate limited. Please try again later.`,
+        `You're doing that too fast.${waitMsg} Reference: ${requestId}` ||
+          `Rate limited. Please try again later. Reference: ${requestId}`,
         429,
         Number.isFinite(seconds) ? seconds : undefined,
+        undefined,
+        requestId,
       );
     }
 
@@ -201,13 +278,25 @@ export async function apiRequest<T>(
       } catch {
         // plain-text error body, use as-is
       }
-      throw new ApiRequestError(message || `Request failed (${res.status})`, res.status, undefined, code);
+      throw new ApiRequestError(
+        `${message || `Request failed (${res.status})`} Reference: ${requestId}`,
+        res.status,
+        undefined,
+        code,
+        requestId,
+      );
     }
     if (res.status === 204) return undefined as T;
     return res.json() as Promise<T>;
   });
 }
 
+/**
+ * State-changing POST. Auth is Bearer-token-in-Authorization-header only
+ * (see getToken / Authorization in apiRequest) - never cookies - so the
+ * browser cannot attach credentials cross-site and CSRF does not apply (#1076).
+ * Keep it that way if auth storage ever changes.
+ */
 export function apiPost<T>(path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
   return apiRequest<T>(path, {
     method: "POST",
@@ -236,7 +325,7 @@ export const fetchBounties = cache(
   ): Promise<FetchResult<Bounty[]>> => {
     const qs = query ? buildBountyQueryString(query) : "";
     try {
-      const raw = await request<RawBounty[]>(`/bounties${qs}`);
+      const raw = await withRetry(() => request<RawBounty[]>(`/bounties${qs}`));
       return { data: raw.map(adaptBounty), source: "live" };
     } catch {
       return { data: fallback, source: "mock" };
@@ -266,7 +355,7 @@ export const fetchBounty = cache(
 export const fetchMilestones = cache(
   async (fallback: Milestone[]): Promise<FetchResult<Milestone[]>> => {
     try {
-      const raw = await request<RawMilestone[]>("/milestones");
+      const raw = await withRetry(() => request<RawMilestone[]>("/milestones"));
       return { data: raw.map(adaptMilestone), source: "live" };
     } catch {
       return { data: fallback, source: "mock" };
@@ -277,7 +366,7 @@ export const fetchMilestones = cache(
 export const fetchMaintenancePools = cache(
   async (fallback: MaintenancePool[]): Promise<FetchResult<MaintenancePool[]>> => {
     try {
-      const raw = await request<RawMaintenancePool[]>("/maintenance-pools");
+      const raw = await withRetry(() => request<RawMaintenancePool[]>("/maintenance-pools"));
       return { data: raw.map(adaptMaintenancePool), source: "live" };
     } catch {
       return { data: fallback, source: "mock" };

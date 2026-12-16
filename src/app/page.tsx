@@ -160,9 +160,9 @@ export default async function HomePage() {
 
       <section className="border-b border-slate-200 bg-white py-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto max-w-6xl px-6">
-          <p className="text-center text-xs font-medium uppercase tracking-widest text-slate-400 dark:text-slate-500">
+          <h2 className="text-center text-xs font-medium uppercase tracking-widest text-slate-400 dark:text-slate-500">
             Trusted by open-source teams on Stellar
-          </p>
+          </h2>
           <ul role="list" className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
             {trustedOrgs.map((org) => (
               <li key={org} className="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
@@ -313,18 +313,24 @@ export default async function HomePage() {
             </h2>
           </div>
           <div className="mx-auto mt-10 max-w-3xl space-y-3">
-            {faqs.map((faq) => (
+            {faqs.map((faq, index) => (
               <details
                 key={faq.question}
                 className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
-                <summary className="cursor-pointer list-none font-medium text-slate-900 marker:content-none dark:text-white">
+                <summary
+                  aria-controls={`faq-answer-${index}`}
+                  className="cursor-pointer list-none font-medium text-slate-900 marker:content-none dark:text-white"
+                >
                   <span className="flex items-center justify-between">
                     {faq.question}
                     <span aria-hidden="true" className="ms-4 text-slate-400 transition-transform group-open:rotate-45">+</span>
                   </span>
                 </summary>
-                <p className="mt-3 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                <p
+                  id={`faq-answer-${index}`}
+                  className="mt-3 text-sm leading-relaxed text-slate-500 dark:text-slate-400"
+                >
                   {faq.answer}
                 </p>
               </details>
