@@ -188,6 +188,10 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
 // Promise so rapid double-clicks on the same mutation coalesce into one
 // network request instead of two.
 
+// Cap on simultaneous deduplicated entries (#1023). A burst of unique URLs
+// beyond this limit bypasses deduplication so the Map never grows unboundedly.
+const DEDUP_MAX_INFLIGHT = 100;
+
 const inflight = new Map<string, Promise<unknown>>();
 
 function requestKey(method: string, path: string, body?: string): string {
@@ -200,6 +204,9 @@ async function dedupedFetch<T>(
 ): Promise<T> {
   const existing = inflight.get(key);
   if (existing) return existing as Promise<T>;
+  // If the map is at capacity, skip deduplication and fire a fresh request
+  // rather than blocking or erroring — correctness over memory savings.
+  if (inflight.size >= DEDUP_MAX_INFLIGHT) return fn();
   const promise = fn().finally(() => inflight.delete(key));
   inflight.set(key, promise);
   return promise;
