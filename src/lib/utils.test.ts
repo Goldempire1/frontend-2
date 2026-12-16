@@ -751,3 +751,29 @@ describe("parseMoneyInput", () => {
     expect(parseMoneyInput("0")).toBe("0");
   });
 });
+
+describe("parseMoneyInput — non-English locales (#1042)", () => {
+  it("parses de-DE group/decimal notation 1.234,56", () => {
+    const r = parseMoneyInput("1.234,56", "USDC", "de-DE");
+    expect(r.valid).toBe(true);
+    expect(r.normalized).toBe("1234.56");
+  });
+
+  it("parses fr-FR narrow-space grouping 1 234,56", () => {
+    const r = parseMoneyInput("1\u00a0234,56", "USDC", "fr-FR");
+    expect(r.valid).toBe(true);
+    expect(r.normalized).toBe("1234.56");
+  });
+
+  it("treats ambiguous 1.234 in de-DE as 1234 (group sep, not decimal)", () => {
+    const r = parseMoneyInput("1.234", "USDC", "de-DE");
+    expect(r.valid).toBe(true);
+    expect(r.normalized).toBe("1234");
+  });
+
+  it("accepts HTML number input dot-decimal in de-DE", () => {
+    const r = parseMoneyInput("1234.56", "USDC", "de-DE");
+    expect(r.valid).toBe(true);
+    expect(r.normalized).toBe("1234.56");
+  });
+});

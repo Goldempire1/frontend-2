@@ -12,6 +12,8 @@ import { LiveBountyStatus } from "@/components/bounty/LiveBountyStatus";
 import { formatCurrency, daysUntil, formatDaysUntil } from "@/lib/utils";
 import type { BountyStatus } from "@/types";
 import { IssueActions } from "./IssueActions";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import Link from "next/link";
 
 const ESCROW_STATUS_LABELS: Record<BountyStatus, string> = {
   open: "Awaiting funding",
@@ -98,7 +100,16 @@ export default async function IssueDetailPage({
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-12">
-      {source === "mock" && <DataSourceNotice className="mb-6" />}
+      {<div className="mb-2">
+        <Link
+          href="/issues"
+          className="text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+        >
+          Back to issues
+        </Link>
+      </div>
+      <Breadcrumbs items={[{ label: "Issues", href: "/issues" }, { label: bounty.title }]} />
+      {source === "mock" && <DataSourceNotice className="mb-6" />}}
       <p className="text-sm text-slate-500 dark:text-slate-400">
         {bounty.org}/{bounty.repo} #{bounty.issueNumber}
       </p>
