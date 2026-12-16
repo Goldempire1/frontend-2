@@ -282,6 +282,10 @@ export function adaptReputation(
 ): ReputationProfile {
   return {
     handle: user.username,
+    // Identicon fallback is XSS-safe: `identiconDataUri` hashes the handle
+    // with FNV-1a and emits a deterministic SVG built only from numeric
+    // coordinates and hsl() values -- the seed is never interpolated into
+    // element attributes or text nodes.
     avatarUrl: user.avatarUrl ?? identiconDataUri(user.username),
     lifetimeEarnings: snapshot ? coerceNonNegative(snapshot.totalEarnings) : 0,
     mergedPRs: snapshot?.mergedPrCount ?? 0,
