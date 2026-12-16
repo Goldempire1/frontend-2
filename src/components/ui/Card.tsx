@@ -19,7 +19,7 @@ export function Card({ padding = "md", className, children, ...props }: CardProp
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900",
+        "rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500",
         paddingClasses[padding],
         className,
       )}

@@ -21,6 +21,7 @@ export function MilestoneFundingProgress({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct * 100}
+        aria-valuetext={`${formatCurrency(distributed, asset)} of ${formatCurrency(budget, asset)}, ${formatPercent(pct)}`}
         className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
       >
         <div
