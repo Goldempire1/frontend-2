@@ -109,3 +109,33 @@ export function Tabs<T extends string>({
     </div>
   );
 }
+
+
+/**
+ * Panel for a Tabs tab. Gives the content the WAI-ARIA 	abpanel role and
+ * wires it to its trigger via id / aria-labelledby (#1085).
+ */
+export function TabPanel<T extends string>({
+  tabKey,
+  active,
+  children,
+  className,
+}: {
+  tabKey: T;
+  active: T;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  if (active !== tabKey) return null;
+  return (
+    <div
+      role="tabpanel"
+      id={	abpanel- + tabKey}
+      aria-labelledby={	ab- + tabKey}
+      tabIndex={0}
+      className={className}
+    >
+      {children}
+    </div>
+  );
+}

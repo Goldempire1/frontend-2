@@ -47,6 +47,7 @@ export function Button({
   return (
     <button
       aria-busy={loading || undefined}
+      aria-disabled={loading || undefined}
       disabled={disabled || loading}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-50",

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useRef, useReducer } from 'react';
 import Link from 'next/link';
@@ -249,7 +249,7 @@ export function ClaimButton({
       {state.showRaceMessage && lastResult?.success === false && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
           <div className="flex items-start gap-3">
-            <span className="text-2xl">🏃</span>
+            <span className="text-2xl" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 4a1 1 0 1 0-2 0 1 1 0 0 0 2 0"/><path d="m7 21 3-7 2 2 3-4"/><path d="m5 12 3 3 3-3"/><path d="m19 12-3 3-2-2"/><path d="m16 21 3-7"/></svg></span>
             <div>
               <h4 className="text-red-700 font-semibold">
                 Someone else claimed this bounty first!
@@ -272,7 +272,7 @@ export function ClaimButton({
       {state.claimSuccess && (
         <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
           <div className="flex items-start gap-3">
-            <span className="text-2xl">✅</span>
+            <span className="text-2xl" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
             <div>
               <h4 className="text-green-700 font-semibold">Successfully claimed!</h4>
               <p className="text-green-600 text-sm mt-1">
@@ -318,7 +318,7 @@ export function ClaimButton({
 
       {isPolling && (
         <p className="text-xs text-gray-400 text-center">
-          🔄 Auto-refreshing status...
+          <span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block align-middle mr-1"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></span>Auto-refreshing status...
         </p>
       )}
     </div>
