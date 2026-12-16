@@ -24,6 +24,14 @@ export class EnvValidationError extends Error {
 }
 
 /**
+ * Picks the developer-facing detail in dev, or a file-path-free message in
+ * production builds so internal paths never reach production logs (#1068).
+ */
+function envErrorMessage(detail: string, generic: string): string {
+  return process.env.NODE_ENV === "production" ? generic : detail;
+}
+
+/**
  * Validates `NEXT_PUBLIC_STELLAR_NETWORK`. Deliberately has no default —
  * unlike `NEXT_PUBLIC_API_URL` below, the wrong value here doesn't just
  * point at the wrong backend, it makes `wallet.ts#signTransaction` sign
@@ -39,17 +47,23 @@ export class EnvValidationError extends Error {
 export function validateStellarNetwork(raw: string | undefined): StellarNetwork {
   if (raw === undefined || raw === "") {
     throw new EnvValidationError(
-      'NEXT_PUBLIC_STELLAR_NETWORK is not set. It must be exactly "TESTNET" or "PUBLIC" — ' +
-        "copy .env.example to .env.local for local dev, or set it explicitly in your " +
-        "deployment's environment. There is no default: the wrong network signs " +
-        "transactions with the wrong passphrase (see wallet.ts#signTransaction).",
+      envErrorMessage(
+        'NEXT_PUBLIC_STELLAR_NETWORK is not set. It must be exactly "TESTNET" or "PUBLIC" — ' +
+          "copy .env.example to .env.local for local dev, or set it explicitly in your " +
+          "deployment's environment. There is no default: the wrong network signs " +
+          "transactions with the wrong passphrase (see wallet.ts#signTransaction).",
+        "NEXT_PUBLIC_STELLAR_NETWORK is not set. It must be exactly \"TESTNET\" or \"PUBLIC\".",
+      ),
     );
   }
   if (!VALID_STELLAR_NETWORKS.includes(raw as StellarNetwork)) {
     throw new EnvValidationError(
-      `NEXT_PUBLIC_STELLAR_NETWORK is set to "${raw}", which is not a valid Stellar ` +
-        'network. It must be exactly "TESTNET" or "PUBLIC" (case-sensitive) — e.g. ' +
-        '"MAINNET" or "public" are common near-misses that are not accepted.',
+      envErrorMessage(
+        `NEXT_PUBLIC_STELLAR_NETWORK is set to "${raw}", which is not a valid Stellar ` +
+          'network. It must be exactly "TESTNET" or "PUBLIC" (case-sensitive) — e.g. ' +
+          '"MAINNET" or "public" are common near-misses that are not accepted.',
+        `NEXT_PUBLIC_STELLAR_NETWORK is set to "${raw}", which is not a valid Stellar network.`,
+      ),
     );
   }
   return raw as StellarNetwork;
