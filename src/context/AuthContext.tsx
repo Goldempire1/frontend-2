@@ -117,6 +117,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const subject = getTokenSubject(token);
     const deadline = Date.now() + REFRESH_RETRY_BUDGET_MS;
     for (let attempt = 0; attempt <= REFRESH_RETRY_DELAYS_MS.length; attempt++) {
+      // Guard against slow requests that burn past the deadline on their own:
+      // the sleep-delay check on line 151 prevents over-sleeping, but without
+      // this check a request that takes longer than the budget would still
+      // trigger another full attempt on the next iteration (#1016).
+      if (attempt > 0 && Date.now() >= deadline) break;
       try {
         const userId =
           subject ??
