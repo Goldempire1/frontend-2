@@ -19,13 +19,21 @@ const columns = [
       { href: "/dashboard/sponsor", label: "Sponsors" },
     ],
   },
+  {
+    title: "Community",
+    links: [
+      { href: "https://twitter.com/MergeFi", label: "Twitter / X", external: true },
+      { href: "https://discord.gg/mergefi", label: "Discord", external: true },
+      { href: "https://github.com/MergeFi", label: "GitHub", external: true },
+    ],
+  },
 ];
 
 export function Footer() {
   return (
     <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto max-w-6xl px-6 py-14">
-        <div className="grid gap-10 md:grid-cols-[2fr_1fr_1fr]">
+        <div className="grid gap-10 md:grid-cols-[2fr_1fr_1fr_1fr]">
           <div>
             <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900">
@@ -35,7 +43,7 @@ export function Footer() {
             </div>
             <p className="mt-3 max-w-xs text-sm text-slate-500 dark:text-slate-400">
               The financial infrastructure for open source. Merge code. Earn
-              instantly. Built on Stellar &amp; Soroban.
+              instantly. Built on Stellar & Soroban.
             </p>
           </div>
           {columns.map((col) => (
@@ -44,12 +52,23 @@ export function Footer() {
               <ul className="mt-3 space-y-2">
                 {col.links.map((link) => (
                   <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="text-sm text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                    >
-                      {link.label}
-                    </Link>
+                    {"external" in link && link.external ? (
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                      >
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link
+                        href={link.href}
+                        className="text-sm text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                      >
+                        {link.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
