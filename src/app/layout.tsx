@@ -4,10 +4,12 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { EnvBanner } from "@/components/ui/EnvBanner";
 import { AuthProvider } from "@/context/AuthContext";
 import { WalletProvider } from "@/context/WalletContext";
 import { ThemeProvider, themeInitScript } from "@/context/ThemeContext";
 import { LocaleProvider, localeInitScript } from "@/context/LocaleContext";
+import { ToastProvider } from "@/context/ToastContext";
 import { validateSiteUrl } from "@/lib/env";
 
 const geistSans = Geist({
@@ -77,11 +79,14 @@ export default async function RootLayout({
           <ThemeProvider>
             <AuthProvider>
               <WalletProvider>
-                <Navbar />
-                <main id="main-content" className="flex-1">
-                  {children}
-                </main>
-                <Footer />
+                <ToastProvider>
+                  <EnvBanner />
+                  <Navbar />
+                  <main id="main-content" className="flex-1">
+                    {children}
+                  </main>
+                  <Footer />
+                </ToastProvider>
               </WalletProvider>
             </AuthProvider>
           </ThemeProvider>

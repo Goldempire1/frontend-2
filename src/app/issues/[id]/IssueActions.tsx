@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import { useWalletAction } from "@/hooks/useWalletAction";
 import { apiPost, ApiRequestError } from "@/lib/api";
 import { formatCurrency, generateIdempotencyKey } from "@/lib/utils";
@@ -18,6 +19,7 @@ function generateIdempotencyKey(): string {
 export function IssueActions({ bounty }: { bounty: Bounty }) {
   const router = useRouter();
   const { user } = useAuth();
+  const { toast } = useToast();
   const { runWithWallet, connecting } = useWalletAction();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,19 +81,23 @@ export function IssueActions({ bounty }: { bounty: Bounty }) {
           idempotencyKey: fundKey,
         });
         setNotice("Escrow funded on-chain. This bounty is now open for claims.");
+        toast("success", "Escrow funded on-chain. This bounty is now open for claims.");
         // Rotate key after definitive success so next fund attempt is fresh
         setFundKey(generateIdempotencyKey());
           idempotencyKey: generateIdempotencyKey(),
         });
         setNotice("Escrow funded on-chain. This bounty is now open for claims.");
+        toast("success", "Escrow funded on-chain. This bounty is now open for claims.");
       }, "Connect a Stellar wallet to continue.");
       if (!result.ok) {
         setError(result.error);
+        toast("error", result.error);
         return;
       }
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
+      toast("error", err instanceof ApiRequestError ? err.message : "Something went wrong.");
     } finally {
       setPending(false);
     }
@@ -105,6 +111,7 @@ export function IssueActions({ bounty }: { bounty: Bounty }) {
         generateIdempotencyKey(),
       );
       setNotice("Escrow funded on-chain. This bounty is now open for claims.");
+      toast("success", "Escrow funded on-chain. This bounty is now open for claims.");
     });
   }
 
@@ -123,9 +130,11 @@ export function IssueActions({ bounty }: { bounty: Bounty }) {
         generateIdempotencyKey(),
       );
       setNotice("You've claimed this issue. Open a pull request to get started.");
+      toast("success", "You've claimed this issue. Open a pull request to get started.");
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
+      toast("error", err instanceof ApiRequestError ? err.message : "Something went wrong.");
     } finally {
       setPending(false);
     }
@@ -162,11 +171,13 @@ export function IssueActions({ bounty }: { bounty: Bounty }) {
         idempotencyKey: generateIdempotencyKey(),
       });
       setNotice("Escrowed funds were refunded to the sponsor.");
+      toast("success", "Escrowed funds were refunded to the sponsor.");
       // Rotate key after definitive success
       setRefundKey(generateIdempotencyKey());
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
+      toast("error", err instanceof ApiRequestError ? err.message : "Something went wrong.");
     } finally {
       setPending(false);
     }

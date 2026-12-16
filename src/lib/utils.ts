@@ -125,9 +125,6 @@ export function formatCurrency(
   const formatted = fmt.format(amount);
   if (Math.abs(amount) > SANITY_CEILING) return `${formatted} ${asset} ⚠`;
   return `${formatted} ${asset}`;
-  const formatted = formatCryptoAmount(amount, asset, locale);
-  if (!isPlausibleAmount(amount)) return `${formatted} ⚠`;
-  return formatted;
 }
 
 /**

@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BOUNTY_STATUS_LABELS } from "@/lib/bounty-status";
 import type { BountyStatus, Difficulty } from "@/types";
 
 /**
@@ -147,29 +148,14 @@ function BaseBadge({
   );
 }
 
-/** Human label per status. Replaces `status.replace("_", " ")`, which rendered
- *  "in review" in lower case and only ever replaced the *first* underscore, so
- *  a new multi-word status would leak its raw enum key to users. */
-const statusLabels: Record<BountyStatus, string> = {
-  open: "Not yet funded",
-  funded: "Funded",
-  claimed: "Claimed",
-  in_review: "In Review",
-  merged: "Merged",
-  release_failed: "Payout Failed",
-  paid: "Paid",
-  refunded: "Refunded",
-  expired: "Expired",
-  unknown: "Unknown",
-};
-
+/** Human label per status comes from `@/lib/bounty-status` (#1091). */
 export function StatusBadge({ status }: { status: BountyStatus }) {
   return (
     <BaseBadge
       className={statusStyles[status].className}
       Icon={statusStyles[status].Icon}
     >
-      {statusLabels[status]}
+      {BOUNTY_STATUS_LABELS[status]}
     </BaseBadge>
   );
 }
