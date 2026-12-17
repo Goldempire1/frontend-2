@@ -35,16 +35,12 @@ const apiOrigin = new URL(env.apiBaseUrl).origin;
  *   Referer header sent with any cross-origin request, while still
  *   sending it for same-origin requests, which is the least surprising
  *   choice absent a reason to be stricter.
- * - Strict-Transport-Security: deliberately conservative to start — a
- *   short max-age, no `includeSubDomains`, no `preload`. HSTS is
- *   effectively irreversible once a browser has cached it (and
- *   preload-list removal is slow), so this is a "start small" rollout:
- *   once this has run in production for a while with no HTTPS/cert
- *   issues, raise max-age and add `includeSubDomains`, and only add
- *   `preload` (and submit to hstspreload.org) once *that* has been stable
- *   too. The browser ignores this header entirely over plain HTTP, so
- *   it's harmless to always send. Graduation targets (#930):
- *   `max-age=31536000; includeSubDomains` next, then `preload`.
+ * - Strict-Transport-Security: graduated to `max-age=31536000; includeSubDomains`
+ *   per the #930 roadmap (#1003). The 1-day value has been in production
+ *   with no HTTPS/cert issues, so the next graduation target is now live.
+ *   Next step when this has been stable: add `preload` and submit to
+ *   hstspreload.org. The browser ignores this header entirely over plain
+ *   HTTP, so it's harmless to always send.
  *   scripts/verify-security-headers.mjs only enforces a max-age floor, so
  *   raising this value needs no change there.
  *
@@ -64,7 +60,7 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Strict-Transport-Security", value: "max-age=86400" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
   {
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
