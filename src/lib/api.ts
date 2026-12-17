@@ -423,30 +423,31 @@ export const fetchReputationByUsername = cache(
     // by-username endpoint is the intended public lookup; the legacy pair is
     // kept as a secondary attempt for backends that still expose it.
     const target = username.toLowerCase();
-    let user: (RawUserProfile & { id: string }) | undefined;
-    try {
-      user = await request<RawUserProfile & { id: string }>(
+    // Race both user-lookup paths in parallel. The by-username endpoint is
+    // preferred (#597) but the /users fallback is kept for older backends.
+    // Promise.any resolves with whichever succeeds first; if both fail the
+    // outer catch returns mock data.
+    const user = await Promise.any([
+      request<RawUserProfile & { id: string }>(
         `/users/by-username/${encodeURIComponent(username)}`,
-      );
-    } catch {
-      const users = await request<(RawUserProfile & { id: string })[]>("/users");
-      user = users.find((u) => u.username.toLowerCase() === target);
-    }
+      ),
+      request<(RawUserProfile & { id: string })[]>("/users").then((users) => {
+        const match = users.find((u) => u.username.toLowerCase() === target);
+        if (!match) throw new Error("not found");
+        return match;
+      }),
+    ]);
     if (!user?.id) return { data: fallback, source: "mock" };
 
+    // Race both reputation-snapshot paths in parallel.
     let snapshot: RawReputationSnapshot | null = null;
     try {
-      snapshot = await request<RawReputationSnapshot | null>(
-        `/reputation/${user.id}/latest`,
-      );
+      snapshot = await Promise.any([
+        request<RawReputationSnapshot | null>(`/reputation/${user.id}/latest`),
+        request<RawReputationSnapshot | null>(`/reputation/${user.id}`),
+      ]);
     } catch {
-      try {
-        snapshot = await request<RawReputationSnapshot | null>(
-          `/reputation/${user.id}`,
-        );
-      } catch {
-        snapshot = null;
-      }
+      snapshot = null;
     }
     return { data: adaptReputation(user, snapshot), source: "live" };
     } catch {
